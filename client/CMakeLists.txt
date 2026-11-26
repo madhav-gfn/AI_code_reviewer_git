@@ -261,6 +261,26 @@ target_link_libraries(mygit_daemon PRIVATE mygit_server_core)
 install(TARGETS mygit_daemon RUNTIME DESTINATION bin COMPONENT daemon)
 endif() # MYGIT_BUILD_DAEMON
 
+# Python/Gradio adapter for Hugging Face Spaces. This deliberately links only
+# the inference core, keeping Git, SQLite, and vector-store code client-side.
+option(MYGIT_BUILD_PYTHON_INFERENCE "Build the C ABI used by the Gradio Space" OFF)
+if(MYGIT_BUILD_PYTHON_INFERENCE)
+    add_library(mygit_inference SHARED
+        ${MYGIT_SHARED_DIR}/ai/llama_client.cpp
+        ${MYGIT_SHARED_DIR}/ai/prompt_builder.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/../spaces/zerogpu/inference_bridge.cpp
+    )
+    target_include_directories(mygit_inference PRIVATE
+        ${MYGIT_REPO_ROOT}
+        ${MYGIT_SHARED_DIR}
+        ${MYGIT_SHARED_DIR}/include
+    )
+    target_link_libraries(mygit_inference PRIVATE
+        nlohmann_json::nlohmann_json fmt::fmt spdlog::spdlog llama
+    )
+    set_target_properties(mygit_inference PROPERTIES OUTPUT_NAME mygit_inference)
+endif()
+
 if(MYGIT_BUILD_CLIENT)
 target_compile_options(mygit_core PRIVATE
     $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall -Wextra>
